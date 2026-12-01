@@ -38,7 +38,7 @@
           <p class="mt-2 text-sm leading-6 text-slate-500">Introduce os teus datos para continuar.</p>
         </div>
 
-        <form class="flex w-full flex-col gap-5" @submit.prevent>
+        <form class="flex w-full flex-col gap-5" @submit.prevent="handleLogin">
           <div class="flex flex-col gap-2">
             <label for="usuario" class="text-sm font-semibold text-slate-700">Usuario</label>
             <div class="relative">
@@ -97,24 +97,77 @@
             Lembrarme neste dispositivo
           </label>
 
-          <button type="submit" class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-semibold text-white shadow-lg shadow-green-600/20 transition hover:bg-green-700 hover:shadow-green-600/30">
-            Acceder á miña conta
+          <p v-if="mensaje" role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            {{ mensaje }}
+          </p>
+
+          <button
+            type="submit"
+            :disabled="cargando"
+            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-semibold text-white shadow-lg shadow-green-600/20 transition hover:bg-green-700 hover:shadow-green-600/30 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ cargando ? "Accedendo..." : "Acceder á miña conta" }}
             <span aria-hidden="true">→</span>
           </button>
         </form>
 
         <p class="mt-8 text-center text-sm text-slate-500">
           Aínda non tes unha conta?
-          <a href="#" class="font-semibold text-green-700 hover:text-green-900">Solicita acceso</a>
+          <RouterLink to="/registro" class="font-semibold text-green-700 hover:text-green-900">Solicita acceso</RouterLink>
         </p>
       </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue"
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { loginUsuario } from "../api/auth";
+import { useAuthStore } from "../store/authStore";
 
-const usuario = ref("")
-const password = ref("")
-const showPassword = ref(false)
+const router = useRouter();
+const authStore = useAuthStore();
+
+const usuario = ref("");
+const password = ref("");
+const showPassword = ref(false);
+const cargando = ref(false);
+const mensaje = ref("");
+const error = ref(false);
+
+async function handleLogin() {
+  mensaje.value = "";
+  error.value = false;
+
+  const usuarioLimpio = usuario.value.trim();
+  if (!usuarioLimpio.trim() || !password.value.trim()) {
+    error.value = true;
+    mensaje.value = "Debes indicar usuario (DNI ou correo) e contrasinal.";
+    return;
+  }
+
+  cargando.value = true;
+  try {
+    const data = await loginUsuario(usuarioLimpio, password.value);
+
+    if (!data?.token) {
+      throw new Error("Non se recibiu un token de autenticación válido.");
+    }
+
+    authStore.setAuthData(data.dniusu, data.mailusu, data.token);
+
+    password.value = "";
+    await router.push("/");
+  } catch (err) {
+    error.value = true;
+    mensaje.value =
+      err.response?.data?.message ||
+      err.response?.data?.mensaje ||
+      err.response?.data?.error ||
+      err.message ||
+      "Error ao iniciar sesión.";
+  } finally {
+    cargando.value = false;
+  }
+}
 </script>

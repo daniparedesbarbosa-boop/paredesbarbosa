@@ -11,3 +11,15 @@ export async function registroUsuario(dniusu, mailusu, passusu) {
         throw error;
     }
 }
+
+export async function loginUsuario(usuario, password) {
+    try {
+        const response = await axios.post(`${API_URL}login`, { usuario, password });
+
+        console.log("Usuario logueado", response.data);
+        return response.data;
+    } catch (error) {
+        console.error("Error al iniciar sesión:", error);
+        throw error;
+    }
+}

@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import pacientesRutas from "./rutas/pacientes.rutas.js"; //importa el modelo del paciente y todas las funciones asociadas
 import doctoresRutas from "./rutas/doctores.rutas.js"; //importa el modelo del doctor y todas las funciones asociadas
 import citasRutas from "./rutas/citas.rutas.js";
+import usuariosRutas from "./rutas/usuarios.rutas.js";
 
 //Crear la aplicacion express
 const app = express();
@@ -22,6 +23,7 @@ app.use("/api/pacientes", pacientesRutas);
 //Usa el modelo del doctor
 app.use("/api/doctores", doctoresRutas);
 app.use("/api/citas", citasRutas);
+app.use("/api/auth", usuariosRutas);
 
 //Usa el puerto definido en el archivo .env o el puerto 3000 si no se define
 const PORT = process.env.PORT || 3000;
@@ -54,6 +56,21 @@ app.get('/api/especialidades', (req, res) => {
   // Enviar la respuesta como respuesta al cliente
   res.json(datosJSON);
 });
+
+async function creaAdmin() {
+  const existeAdmin = await usuario.findOne({ rol: "admin" });
+
+  if (!existeAdmin) {
+    const passHash = await bycrypt.hash("admin123", 10);
+    await usuario.create({
+      dniusu: "99999999R",
+      mailusu: "admin@sanidadteis.com",
+      passusu: passHash,
+      rol: "admin"
+    });
+    console.log("Usuario admin creado por defecto");
+  }
+}
 
 // Iniciar el servidor en el puerto 3000
 async function iniciarServer() {
