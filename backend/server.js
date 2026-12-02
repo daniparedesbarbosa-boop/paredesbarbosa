@@ -3,6 +3,8 @@ import fs from "fs";
 import cors from "cors";
 import "dotenv/config";
 import mongoose from "mongoose";
+import bcrypt from "bcrypt";
+import usuario from "./modelos/usuario.js";
 import pacientesRutas from "./rutas/pacientes.rutas.js"; //importa el modelo del paciente y todas las funciones asociadas
 import doctoresRutas from "./rutas/doctores.rutas.js"; //importa el modelo del doctor y todas las funciones asociadas
 import citasRutas from "./rutas/citas.rutas.js";
@@ -61,7 +63,7 @@ async function creaAdmin() {
   const existeAdmin = await usuario.findOne({ rol: "admin" });
 
   if (!existeAdmin) {
-    const passHash = await bycrypt.hash("admin123", 10);
+    const passHash = await bcrypt.hash("admin123", 10);
     await usuario.create({
       dniusu: "99999999R",
       mailusu: "admin@sanidadteis.com",
@@ -78,6 +80,8 @@ async function iniciarServer() {
     //Conectamos con mongoDB
     await mongoose.connect(MONGO_URI);
     console.log("Conexión exitosa a MongoDB");
+
+    await creaAdmin();
 
     app.listen(PORT, () => {
       console.log(`Servidor funcionando en http://localhost:${PORT}`);
